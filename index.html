@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MeloEQ · 调音台</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f5f6f8; --card: #ffffff; --border: #e7e9ee; --text: #1b1f27; --muted: #6b7280;
+  --accent: #2563eb; --accent-soft: #eef3ff; --ok: #16a34a; --warn: #d97706; --danger: #dc2626;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px; display: flex; flex-direction: column; min-height: 100vh; user-select: none;
+}
+.topbar {
+  height: 64px; padding: 0 22px; background: var(--card); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex: none;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo {
+  width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; letter-spacing: .5px;
+}
+h1 { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.top-right { display: flex; align-items: center; gap: 10px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  font-size: 12px; border: 1px solid var(--border); background: #fafbfc; color: var(--muted);
+}
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+.btn {
+  font-family: inherit; font-size: 13px; cursor: pointer; border-radius: 9px; padding: 8px 14px;
+  border: 1px solid transparent; transition: background .15s, border-color .15s, opacity .15s;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #1d4fd7; }
+.btn-ghost { background: var(--card); border-color: var(--border); color: var(--text); }
+.btn-ghost:hover { background: #f7f8fa; }
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+.btn-block { width: 100%; margin-top: 10px; }
+.hidden { display: none !important; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px 1fr; gap: 18px; padding: 18px 22px; }
+.sidebar { display: flex; flex-direction: column; min-height: 0; }
+.side-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; letter-spacing: .3px; }
+.preset-list { list-style: none; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.preset {
+  background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
+  cursor: pointer; transition: border-color .15s, background .15s; position: relative;
+}
+.preset:hover { border-color: #cfd6e2; }
+.preset.active { border-color: var(--accent); background: var(--accent-soft); }
+.preset .p-name { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.preset .p-desc { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.preset .p-del {
+  position: absolute; right: 8px; top: 8px; border: none; background: none; color: #9aa1ad;
+  cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px; border-radius: 6px;
+}
+.preset .p-del:hover { color: var(--danger); background: #fdecec; }
+.tag-mine { font-size: 10px; color: var(--accent); border: 1px solid #c9d8fb; border-radius: 4px; padding: 0 4px; font-weight: 400; }
+.side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.side-actions .btn { padding: 6px 6px; font-size: 12px; }
+.side-actions #btnImport { grid-column: span 2; }
+.tiny { font-size: 11.5px; color: #8a919c; line-height: 1.5; margin-top: 8px; }
+.side-foot { margin-top: auto; padding-top: 10px; }
+.content { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+.curve-card { padding: 16px 18px 14px; display: flex; flex-direction: column; flex: 0 0 auto; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+h2 { font-size: 15px; font-weight: 600; }
+.head-right { display: flex; align-items: center; gap: 8px; flex: none; }
+.hint { font-size: 11.5px; color: #9aa1ad; }
+.curve-wrap { position: relative; flex: none; height: 300px; margin-top: 10px; }
+#curve { width: 100%; height: 100%; display: block; }
+.chips { display: grid; grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.chip { border: 1px solid var(--border); border-radius: 9px; padding: 6px 4px 5px; text-align: center; background: #fcfcfd; }
+.chip.boost { border-color: #c9d8fb; background: #f6f9ff; }
+.chip.cut { border-color: #f3d4d4; background: #fff8f8; }
+.chip .c-f { font-size: 11px; color: var(--muted); }
+.chip .c-g { font-size: 13px; font-weight: 600; margin: 2px 0 3px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.chip .c-btns { display: flex; justify-content: center; gap: 4px; }
+.chip button {
+  width: 20px; height: 18px; border-radius: 5px; border: 1px solid var(--border); background: #fff;
+  color: var(--text); cursor: pointer; font-size: 12px; line-height: 1; font-family: inherit; padding: 0;
+}
+.chip button:hover { background: #f1f3f6; }
+.adv { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.adv-grid { display: grid; grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr)); gap: 6px; }
+.adv-col { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.adv-col label { font-size: 10.5px; color: #9aa1ad; }
+.adv-col input {
+  width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 6px; padding: 4px 3px;
+  font-family: inherit; font-size: 11.5px; text-align: center; color: var(--text); background: #fff;
+  user-select: text;
+}
+.adv-col input:focus { outline: none; border-color: var(--accent); }
+.adv-actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.adv-del { border: none; background: none; color: #9aa1ad; cursor: pointer; font-size: 11px; padding: 1px 6px; border-radius: 5px; font-family: inherit; }
+.adv-del:hover { color: var(--danger); background: #fdecec; }
+.popover { position: fixed; z-index: 80; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px; box-shadow: 0 8px 28px rgba(17, 24, 39, .14); }
+.pop-title { font-size: 11px; color: var(--muted); padding: 2px 4px 6px; }
+.pop-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.pop-cell { border: 1px solid transparent; background: #f7f8fa; border-radius: 6px; font-family: inherit; font-size: 11.5px; color: var(--text); padding: 4px 0; cursor: pointer; min-width: 38px; font-variant-numeric: tabular-nums; }
+.pop-cell:hover { background: #eef3ff; border-color: #c9d8fb; }
+.pop-cell.cur { background: var(--accent); color: #fff; }
+.btn-ai { background: #fff; border-color: #c9d8fb; color: var(--accent); }
+.btn-ai:hover { background: var(--accent-soft); }
+.modal-mask { position: fixed; inset: 0; background: rgba(17, 24, 39, .38); display: flex; align-items: center; justify-content: center; z-index: 90; padding: 16px; }
+.modal { width: 580px; max-width: 100%; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--card); border-radius: 16px; padding: 18px 20px 20px; box-shadow: 0 18px 50px rgba(17, 24, 39, .22); }
+.modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.modal h3 { font-size: 15px; font-weight: 600; }
+.modal-close { border: none; background: none; font-size: 20px; line-height: 1; color: #9aa1ad; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.modal-close:hover { color: var(--text); background: #f1f3f6; }
+.ai-step { margin-top: 14px; }
+.step-title { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.step-title span { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; }
+.ai-input { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-family: inherit; font-size: 13px; color: var(--text); background: #fff; resize: vertical; line-height: 1.5; user-select: text; }
+.ai-input:focus { outline: none; border-color: var(--accent); }
+.ai-mono { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+.quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.quick-chip { border: 1px solid var(--border); background: #fafbfc; color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+.quick-chip:hover { border-color: #c9d8fb; background: var(--accent-soft); color: var(--accent); }
+.ai-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.ai-label { font-size: 12px; color: var(--muted); }
+.ai-select { border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-family: inherit; font-size: 12.5px; color: var(--text); background: #fff; }
+.apo-card { padding: 14px 18px 16px; flex: none; }
+.apo-card .sub code { font-family: Consolas, "Courier New", monospace; font-size: 11.5px; background: #f3f4f7; border-radius: 4px; padding: 1px 4px; user-select: text; }
+.apo-text {
+  margin-top: 10px; background: #fafbfc; border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; font-family: Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.65;
+  color: #374151; max-height: 168px; overflow: auto; white-space: pre; user-select: text;
+}
+.statusbar {
+  height: 40px; flex: none; padding: 0 22px; background: var(--card); border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+  position: relative; z-index: 95;
+}
+.statusbar .dot { color: #c3c8d1; }
+.grow { flex: 1; }
+.toast { color: var(--accent); font-size: 12px; }
+.drop-mask {
+  position: fixed; inset: 0; background: rgba(37, 99, 235, .08); border: 2px dashed var(--accent);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--accent);
+  pointer-events: none; z-index: 50;
+}
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: start; overflow-y: auto; padding: 12px; gap: 12px; }
+  .sidebar { order: 2; }
+  .content { overflow-y: visible; padding-right: 0; }
+  .chips, .adv-grid { grid-template-columns: repeat(var(--cols-sm, 5), minmax(0, 1fr)); }
+  .curve-wrap { height: 240px; }
+  .topbar { height: auto; min-height: 56px; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+  .brand .sub { display: none; }
+  .pill { display: none; }
+  .top-right { flex-wrap: wrap; gap: 6px; }
+  .head-right .hint { display: none; }
+  .statusbar { height: auto; min-height: 36px; padding: 6px 12px; flex-wrap: wrap; row-gap: 2px; }
+  .bar-hint { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">EQ</div>
+    <div>
+      <h1>MeloEQ</h1>
+      <p class="sub">单文件调音台 · 预设导入导出 · Equalizer APO 配置</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span class="pill"><i></i>本地运行 · 数据不上传</span>
+    <button id="btnAi" class="btn btn-ai" title="连接 WorkBuddy，用 AI 调 EQ">AI 调音</button>
+    <button id="btnCopyApo" class="btn btn-ghost">复制 APO 配置</button>
+    <button id="btnDlApo" class="btn btn-primary">下载 APO 配置</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="side-title">预设</div>
+    <ul id="presetList" class="preset-list"></ul>
+    <button id="btnSavePreset" class="btn btn-ghost btn-block">＋ 保存当前为我的预设</button>
+    <div class="side-actions">
+      <button id="btnImport" class="btn btn-ghost">导入预设…</button>
+      <button id="btnExport" class="btn btn-ghost">导出当前</button>
+      <button id="btnExportAll" class="btn btn-ghost">导出全部</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" multiple hidden />
+    <p class="tiny">支持单预设（.meloeq.json）与预设包，也可以把文件直接拖进窗口。</p>
+    <div class="side-foot"><p class="tiny">自定义预设只存在本浏览器里，换地址或清缓存会丢，建议用「导出全部」备份成文件。</p></div>
+  </aside>
+
+  <section class="content">
+    <div class="card curve-card">
+      <div class="card-head">
+        <div>
+          <h2 id="presetName">人声前置 · 重低音</h2>
+          <p id="presetDesc" class="sub">笔记本内置扬声器 · 中频干净</p>
+        </div>
+        <div class="head-right">
+          <span class="hint">拖动圆点调增益</span>
+          <button id="btnAdv" class="btn btn-ghost btn-sm">频率 / Q</button>
+          <button id="btnFlat" class="btn btn-ghost btn-sm">重置平直</button>
+        </div>
+      </div>
+      <div class="curve-wrap"><canvas id="curve"></canvas></div>
+      <div class="chips" id="chips"></div>
+      <div class="adv hidden" id="advPanel">
+        <div class="adv-grid" id="advGrid"></div>
+        <div class="adv-actions">
+          <button id="btnAddBand" class="btn btn-ghost btn-sm">＋ 添加频段</button>
+          <span class="hint">最多 20 段；点击下方数值可直接从 −12 到 +12 选（0.5 dB 步进）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card apo-card">
+      <div class="card-head">
+        <div>
+          <h2>Equalizer APO 配置</h2>
+          <p class="sub">保存为 <code>C:\Program Files\EqualizerAPO\config\meloeq.txt</code>，并在 <code>config.txt</code> 末尾加一行 <code>Include: meloeq.txt</code>（需管理员权限，改完自动生效）</p>
+        </div>
+      </div>
+      <pre id="apoText" class="apo-text"></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span id="stateInfo">预设 4 · 我的 0</span>
+  <span class="dot">·</span>
+  <span class="bar-hint">此单文件版负责编辑与导出；实时接管洛雪、一键写入 APO 需桌面版</span>
+  <span class="grow"></span>
+  <span id="toast" class="toast"></span>
+</footer>
+
+<div class="modal-mask hidden" id="aiModal">
+  <div class="modal" role="dialog" aria-label="AI 调音">
+    <div class="modal-head">
+      <div>
+        <h3>AI 调音 · 连接 WorkBuddy</h3>
+        <p class="sub">把当前曲线和你的听感描述发给 WorkBuddy，再把 AI 给出的预设贴回来</p>
+      </div>
+      <button class="modal-close" id="btnAiClose" title="关闭">×</button>
+    </div>
+
+    <div class="ai-step">
+      <div class="step-title"><span>1</span>描述你想怎么调</div>
+      <textarea id="aiFeedback" class="ai-input" rows="2" placeholder="例如：中频还是有点糊，低频不够沉，高频有点刺"></textarea>
+      <div class="quick-chips" id="aiQuick"></div>
+      <div class="ai-row">
+        <label class="ai-label" for="aiDevice">听音设备</label>
+        <select id="aiDevice" class="ai-select">
+          <option value="笔记本内置扬声器">笔记本内置扬声器</option>
+          <option value="头戴耳机">头戴耳机</option>
+          <option value="音箱">音箱</option>
+          <option value="不确定，按通用调">不确定，按通用调</option>
+        </select>
+        <span class="hint">会写进给 AI 的请求里</span>
+      </div>
+    </div>
+
+    <div class="ai-step">
+      <div class="step-title"><span>2</span>复制请求，去 WorkBuddy 对话框粘贴发送</div>
+      <div class="ai-row">
+        <button id="btnAiCopy" class="btn btn-primary">复制调音请求</button>
+        <span class="hint">请求里已包含当前曲线、反馈、调音常识和输出格式要求</span>
+      </div>
+    </div>
+
+    <div class="ai-step">
+      <div class="step-title"><span>3</span>把 AI 返回的 JSON 贴回这里</div>
+      <textarea id="aiResult" class="ai-input ai-mono" rows="4" placeholder="把 AI 回复里的 JSON 整段粘贴进来，带不带 ``` 代码块都可以"></textarea>
+      <div class="ai-row">
+        <button id="btnAiApply" class="btn btn-primary">应用为我的预设</button>
+        <span class="hint">应用后会存成「我的预设」，可继续微调</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ================= 常量 ================= */
+const FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const MAX_DB = 12, F_MIN = 20, F_MAX = 20000;
+const BAND_MIN = 4, BAND_MAX = 20;
+const LS_CUSTOM = 'meloeq.custom.v1';
+const LS_STATE = 'meloeq.state.v1';
+const PRESET_FORMAT = 'meloeq-preset';
+const PACK_FORMAT = 'meloeq-pack';
+
+function mk(g, q) {
+  return FREQS.map((f, i) => ({ f, q: (q && q[i]) || 1.4, g: g[i] }));
+}
+
+const BUILTIN = [
+  {
+    id: 'pop-vocal', name: '流行 · 人声前置', desc: '通用 · 人声靠前、低频有量、高频不刺',
+    bands: mk([-3, 1.5, 2.5, -3.5, -2, 0, 2.5, 1.5, 1, 1.5], [1.4, 1.4, 1.4, 1.2, 1.4, 1.4, 1.3, 1.6, 1.4, 1.2]),
+  },
+  {
+    id: 'bass', name: '重低音 · 氛围', desc: '通用 · 电子 / 说唱 / 电影感，低频更沉',
+    bands: mk([1.5, 4.5, 3.5, -1, -0.5, 0, 1, 1.5, 1, 1], [1.4, 1.2, 1.2, 1.4, 1.4, 1.4, 1.4, 1.6, 1.4, 1.2]),
+  },
+  {
+    id: 'clarity', name: '清澈 · 高解析', desc: '通用 · 提亮细节与空气感，适合器乐 / 女声',
+    bands: mk([-2, -1, -0.5, -1.5, -0.5, 0, 1.5, 2.0, 2.5, 3.0], [1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.6, 1.4, 1.2]),
+  },
+  {
+    id: 'warm', name: '温暖 · 耐听', desc: '通用 · 中低频饱满、高频收敛，久听不累',
+    bands: mk([-1, 1, 2, 1.5, 0.5, 0, -0.5, -1, -1.5, -2], [1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.6, 1.4, 1.2]),
+  },
+  {
+    id: 'night', name: '夜间 · 小音量', desc: '通用 · 小音量下补偿低频与空气感',
+    bands: mk([-3, 3, 3, -2, -1, 0, 2, 1.5, 1.5, 2], [1.4, 1.4, 1.4, 1.2, 1.4, 1.4, 1.3, 1.6, 1.4, 1.2]),
+  },
+  {
+    id: 'flat', name: '平直 · 参考', desc: '全部归零，A/B 对比基准',
+    bands: mk([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+  },
+];
+
+/* ================= 状态 ================= */
+let customPresets = loadCustom();
+let presets = BUILTIN.concat(customPresets);
+let activeId = 'pop-vocal';
+let dirty = false;
+let bands = cloneBands(BUILTIN[0].bands);
+let dragIndex = -1, drag = null;
+let applyTimer = null, saveTimer = null, toastTimer = null;
+let advOpen = false;
+let idSeq = 0;
+
+function cloneBands(src) { return src.map((b) => ({ f: b.f, q: b.q, g: b.g })); }
+function currentPreset() { return presets.find((p) => p.id === activeId) || null; }
+function isFiniteNum(v) { return typeof v === 'number' && Number.isFinite(v); }
+/** 去掉控制字符/换行并压缩空白，防止预设名注入 APO 配置行或撑破界面 */
+function cleanText(s, max) {
+  return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 60);
+}
+function genId() {
+  idSeq += 1;
+  return 'mine-' + Date.now().toString(36) + '-' + idSeq.toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+}
+function validBands(b) {
+  if (!Array.isArray(b) || b.length < BAND_MIN || b.length > BAND_MAX) return false;
+  return b.every((x) => x && isFiniteNum(x.f) && isFiniteNum(x.q) && isFiniteNum(x.g)
+    && x.f >= 20 && x.f <= 20000 && x.q >= 0.1 && x.q <= 20 && x.g >= -MAX_DB && x.g <= MAX_DB);
+}
+function loadCustom() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_CUSTOM) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && validBands(p.bands))
+      .map((p) => ({ id: p.id, name: cleanText(p.name, 60) || '未命名预设', desc: cleanText(p.desc, 120) || '自定义预设', bands: cloneBands(p.bands) }));
+  } catch (e) { return []; }
+}
+function saveCustom() { try { localStorage.setItem(LS_CUSTOM, JSON.stringify(customPresets)); } catch (e) { /* ignore */ } }
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_STATE) || 'null');
+    if (s && validBands(s.bands)) return s;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+function flushState() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  try { localStorage.setItem(LS_STATE, JSON.stringify({ activeId, dirty, bands: cloneBands(bands) })); } catch (e) { /* ignore */ }
+}
+function saveStateSoon() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try { localStorage.setItem(LS_STATE, JSON.stringify({ activeId, dirty, bands: cloneBands(bands) })); } catch (e) { /* ignore */ }
+  }, 300);
+}
+window.addEventListener('pagehide', flushState);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushState(); });
+
+/* ================= 频响计算（RBJ peaking） ================= */
+function peakingDb(f, band, fs) {
+  const A = Math.pow(10, band.g / 40);
+  const w0 = (2 * Math.PI * band.f) / fs;
+  const alpha = Math.sin(w0) / (2 * band.q);
+  const b0 = 1 + alpha * A, b1 = -2 * Math.cos(w0), b2 = 1 - alpha * A;
+  const a0 = 1 + alpha / A, a1 = -2 * Math.cos(w0), a2 = 1 - alpha / A;
+  const w = (2 * Math.PI * f) / fs;
+  const c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2);
+  const dr = a0 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
+  return 20 * Math.log10(Math.sqrt((nr * nr + ni * ni) / (dr * dr + di * di)));
+}
+function totalDb(f, list) {
+  let s = 0;
+  for (const b of list) s += peakingDb(f, b, 48000);
+  return s;
+}
+
+/* ================= 曲线绘制 ================= */
+const canvas = document.getElementById('curve');
+const ctx = canvas.getContext('2d');
+let geo = { w: 0, h: 0, L: 36, R: 12, T: 14, B: 22 };
+
+function layout() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  geo = { w, h, L: 36, R: 12, T: 14, B: 22 };
+}
+function xOf(f) {
+  const { L, R, w } = geo;
+  return L + (Math.log10(f / F_MIN) / Math.log10(F_MAX / F_MIN)) * (w - L - R);
+}
+function yOf(db) {
+  const { T, B, h } = geo;
+  return T + ((MAX_DB - db) / (2 * MAX_DB)) * (h - T - B);
+}
+
+function draw() {
+  const { w, h, L, R, T, B } = geo;
+  if (!w || !h) return;
+  ctx.clearRect(0, 0, w, h);
+
+  const vLines = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+  const vLabels = { 20: '20', 100: '100', 1000: '1k', 10000: '10k', 20000: '20k' };
+  ctx.lineWidth = 1;
+  for (const f of vLines) {
+    const x = Math.round(xOf(f)) + 0.5;
+    ctx.strokeStyle = '#eef0f4';
+    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, h - B); ctx.stroke();
+    if (vLabels[f]) {
+      ctx.fillStyle = '#9aa1ad';
+      ctx.font = '11px "Microsoft YaHei UI", sans-serif';
+      ctx.textAlign = f === 20 ? 'left' : (f === 20000 ? 'right' : 'center');
+      ctx.textBaseline = 'top';
+      ctx.fillText(vLabels[f], xOf(f), h - B + 6);
+    }
+  }
+  for (const db of [-12, -6, 0, 6, 12]) {
+    const y = Math.round(yOf(db)) + 0.5;
+    ctx.strokeStyle = db === 0 ? '#cfd6e2' : '#eef0f4';
+    ctx.lineWidth = db === 0 ? 1.2 : 1;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - R, y); ctx.stroke();
+    ctx.fillStyle = '#9aa1ad';
+    ctx.font = '11px "Microsoft YaHei UI", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(db > 0 ? '+' + db : String(db), L - 6, y);
+  }
+
+  const pts = [];
+  const N = 420;
+  for (let i = 0; i <= N; i++) {
+    const f = F_MIN * Math.pow(F_MAX / F_MIN, i / N);
+    pts.push([xOf(f), yOf(Math.max(-MAX_DB, Math.min(MAX_DB, totalDb(f, bands))))]);
+  }
+
+  const y0 = yOf(0);
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], y0);
+  for (const p of pts) ctx.lineTo(p[0], p[1]);
+  ctx.lineTo(pts[pts.length - 1][0], y0);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(37, 99, 235, 0.09)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  bands.forEach((b, i) => {
+    const x = xOf(b.f);
+    const total = Math.max(-MAX_DB, Math.min(MAX_DB, totalDb(b.f, bands)));
+    const y = yOf(total);
+    const active = i === dragIndex;
+    ctx.beginPath();
+    ctx.arc(x, y, active ? 6.5 : 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = active ? 2.5 : 2;
+    ctx.stroke();
+    if (active) {
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(37,99,235,0.25)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '12px "Microsoft YaHei UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText(fmtDb(total) + ' dB', x, Math.max(14, y - 12));
+    }
+  });
+}
+
+/* ================= 拖动交互 ================= */
+function canvasPos(ev) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+}
+function pickBand(px, py) {
+  let best = -1, bestD = 1e9;
+  bands.forEach((b, i) => {
+    const dx = Math.abs(xOf(b.f) - px);
+    const total = Math.max(-MAX_DB, Math.min(MAX_DB, totalDb(b.f, bands)));
+    const dy = Math.abs(yOf(total) - py);
+    if (dx < 22 && dy < 34 && dx + dy < bestD) { best = i; bestD = dx + dy; }
+  });
+  return best;
+}
+canvas.addEventListener('pointerdown', (ev) => {
+  if (ev.button !== 0 || ev.isPrimary === false) return;
+  const { x, y } = canvasPos(ev);
+  const idx = pickBand(x, y);
+  if (idx < 0) return;
+  const b = bands[idx];
+  const total0 = totalDb(b.f, bands);
+  drag = { index: idx, pointerId: ev.pointerId, startY: y, startG: b.g, startTotal: total0, spill: total0 - b.g };
+  dragIndex = idx;
+  try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+  draw();
+});
+canvas.addEventListener('pointermove', (ev) => {
+  const { x, y } = canvasPos(ev);
+  if (drag && ev.pointerId === drag.pointerId) {
+    const { T, B, h } = geo;
+    const dbPerPx = (2 * MAX_DB) / Math.max(1, h - T - B);
+    // 圆点贴在总曲线上：按“目标总响应 − 其它频段的叠加量”反推该段增益
+    const targetTotal = drag.startTotal + (drag.startY - y) * dbPerPx;
+    const raw = targetTotal - drag.spill;
+    const g = Math.max(-MAX_DB, Math.min(MAX_DB, Math.round(raw * 2) / 2));
+    if (g !== bands[drag.index].g) {
+      bands[drag.index].g = g;
+      markDirty();
+      renderChips();
+      draw();
+      scheduleApo();
+    }
+  } else if (!drag) {
+    canvas.style.cursor = pickBand(x, y) >= 0 ? 'ns-resize' : 'default';
+  }
+});
+function endDrag(ev) {
+  if (!drag) return;
+  if (ev && ev.pointerId !== undefined && ev.pointerId !== drag.pointerId) return;
+  try { canvas.releasePointerCapture(drag.pointerId); } catch (e) { /* ignore */ }
+  drag = null; dragIndex = -1;
+  draw();
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('lostpointercapture', endDrag);
+
+/* ================= 渲染 ================= */
+function fmtDb(g) {
+  if (Math.abs(g) < 0.05) return '0';
+  return (g > 0 ? '+' : '') + g.toFixed(1).replace(/\.0$/, '');
+}
+function fmtFreq(f) {
+  if (f >= 1000) {
+    const k = f / 1000;
+    return (Math.abs(k - Math.round(k)) < 0.005 ? String(Math.round(k)) : k.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) + 'k';
+  }
+  return String(Math.round(f));
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function renderPresets() {
+  const ul = document.getElementById('presetList');
+  ul.innerHTML = '';
+  presets.forEach((p) => {
+    const li = document.createElement('li');
+    li.className = 'preset' + (p.id === activeId ? ' active' : '');
+    const mine = !BUILTIN.some((b) => b.id === p.id);
+    li.innerHTML =
+      '<div class="p-name">' + escapeHtml(p.name) + (mine ? '<span class="tag-mine">我的</span>' : '') + (p.id === activeId && dirty ? '<span class="tag-mine">已修改</span>' : '') + '</div>' +
+      '<div class="p-desc">' + escapeHtml(p.desc || '') + '</div>' +
+      (mine ? '<button class="p-del" title="删除">×</button>' : '');
+    li.addEventListener('click', (ev) => {
+      if (ev.target.classList.contains('p-del')) return;
+      selectPreset(p.id);
+    });
+    const del = li.querySelector('.p-del');
+    if (del) {
+      del.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        customPresets = customPresets.filter((c) => c.id !== p.id);
+        presets = BUILTIN.concat(customPresets);
+        saveCustom();
+        if (activeId === p.id) selectPreset(BUILTIN[0].id);
+        else renderPresets();
+        renderStateInfo();
+      });
+    }
+    ul.appendChild(li);
+  });
+}
+function renderChips() {
+  const box = document.getElementById('chips');
+  const n = bands.length;
+  box.style.setProperty('--cols', String(Math.min(n, 10)));
+  box.style.setProperty('--cols-sm', String(Math.min(n, 5)));
+  if (box.dataset.count !== String(n)) {
+    box.dataset.count = String(n);
+    box.innerHTML = '';
+    bands.forEach((b, i) => {
+      const el = document.createElement('div');
+      el.className = 'chip';
+      el.innerHTML =
+        '<div class="c-f"></div>' +
+        '<div class="c-g" title="点击选择增益">0</div>' +
+        '<div class="c-btns"><button data-d="-1">−</button><button data-d="1">+</button></div>';
+      el.querySelector('.c-g').addEventListener('click', (ev) => { ev.stopPropagation(); openPicker(i, ev.currentTarget); });
+      el.querySelectorAll('.c-btns button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = Number(btn.dataset.d) * 0.5;
+          bands[i].g = Math.max(-MAX_DB, Math.min(MAX_DB, Math.round((bands[i].g + d) * 2) / 2));
+          markDirty();
+          renderChips(); draw(); scheduleApo(); syncAdvInputs();
+        });
+      });
+      box.appendChild(el);
+    });
+  }
+  bands.forEach((b, i) => {
+    const el = box.children[i];
+    if (!el) return;
+    el.className = 'chip' + (b.g > 0.05 ? ' boost' : (b.g < -0.05 ? ' cut' : ''));
+    const fEl = el.querySelector('.c-f');
+    fEl.textContent = fmtFreq(b.f) + ' Hz';
+    const total = Math.max(-MAX_DB, Math.min(MAX_DB, totalDb(b.f, bands)));
+    fEl.title = '本段增益 ' + fmtDb(b.g) + ' dB · 该频点总响应 ' + fmtDb(total) + ' dB';
+    el.querySelector('.c-g').textContent = fmtDb(b.g);
+  });
+}
+function renderAdv() {
+  const grid = document.getElementById('advGrid');
+  const n = bands.length;
+  grid.style.setProperty('--cols', String(Math.min(n, 10)));
+  grid.style.setProperty('--cols-sm', String(Math.min(n, 5)));
+  if (grid.dataset.count !== String(n)) {
+    grid.dataset.count = String(n);
+    grid.innerHTML = '';
+    bands.forEach((b, i) => {
+      const col = document.createElement('div');
+      col.className = 'adv-col';
+      col.innerHTML =
+        '<label>Fc (Hz)</label><input class="in-f" type="number" min="20" max="20000" step="1" />' +
+        '<label>Q</label><input class="in-q" type="number" min="0.1" max="20" step="0.1" />' +
+        '<button class="adv-del" title="删除这一段">删除</button>';
+      const inF = col.querySelector('.in-f');
+      const inQ = col.querySelector('.in-q');
+      inF.addEventListener('change', () => {
+        const raw = inF.value.trim();
+        let v = raw === '' ? NaN : Number(raw);
+        if (!Number.isFinite(v)) { inF.value = Math.round(bands[i].f); return; }
+        v = Math.max(20, Math.min(20000, Math.round(v)));
+        if (bands.some((x, j) => j !== i && Math.abs(x.f - v) < 1)) {
+          inF.value = Math.round(bands[i].f);
+          toast('该频率已存在，换一个', 2200);
+          return;
+        }
+        bands[i].f = v;
+        bands.sort((a, b) => a.f - b.f);
+        markDirty();
+        document.getElementById('chips').dataset.count = '';
+        renderChips();
+        if (advOpen) { grid.dataset.count = ''; renderAdv(); }
+        draw(); scheduleApo();
+      });
+      inQ.addEventListener('change', () => {
+        const raw = inQ.value.trim();
+        let v = raw === '' ? NaN : Number(raw);
+        if (!Number.isFinite(v)) { inQ.value = bands[i].q; return; }
+        v = Math.max(0.1, Math.min(20, Math.round(v * 100) / 100));
+        bands[i].q = v;
+        markDirty();
+        inQ.value = v;
+        renderChips(); draw(); scheduleApo();
+      });
+      col.querySelector('.adv-del').addEventListener('click', () => removeBand(i));
+      grid.appendChild(col);
+    });
+  }
+  syncAdvInputs();
+}
+function syncAdvInputs() {
+  const grid = document.getElementById('advGrid');
+  bands.forEach((b, i) => {
+    const col = grid.children[i];
+    if (!col) return;
+    col.querySelector('.in-f').value = Math.round(b.f);
+    col.querySelector('.in-q').value = b.q;
+  });
+}
+function renderHeader() {
+  const p = currentPreset();
+  document.getElementById('presetName').textContent = p ? p.name + (dirty ? ' · 已修改' : '') : '自定义曲线';
+  document.getElementById('presetDesc').textContent = p
+    ? (p.desc || '自定义预设') + (dirty ? ' · 未保存' : '')
+    : '手动调整中 · 未保存为预设';
+}
+function renderStateInfo() {
+  document.getElementById('stateInfo').textContent = '预设 ' + BUILTIN.length + ' · 我的 ' + customPresets.length;
+}
+function markDirty() {
+  if (dirty) return;
+  dirty = true;
+  renderPresets();
+  renderHeader();
+  saveStateSoon();
+}
+function renderAll() {
+  closePicker();
+  renderHeader();
+  renderChips();
+  if (advOpen) renderAdv();
+  draw();
+  scheduleApo();
+}
+
+/* ================= Equalizer APO 配置生成 ================= */
+function buildApo() {
+  let max = 0;
+  const scan = (f) => { if (f >= 20 && f <= 20000) max = Math.max(max, totalDb(f, bands)); };
+  for (let i = 0; i <= 1200; i++) scan(F_MIN * Math.pow(F_MAX / F_MIN, i / 1200));
+  // 高 Q 窄峰会被对数网格漏采：在每个频段中心 ±0.5 八度内以 1/120 八度加密采样，再补 ±2 Hz 细扫
+  bands.forEach((b) => {
+    for (let k = -60; k <= 60; k++) scan(b.f * Math.pow(2, k / 120));
+    for (let d = 1; d <= 8; d++) { scan(b.f - d * 0.25); scan(b.f + d * 0.25); }
+  });
+  const pre = max > 0.05 ? -(Math.ceil((max + 0.15) * 10) / 10) : 0;
+  const p = currentPreset();
+  const title = cleanText(p ? p.name : '自定义曲线', 60) + (dirty && p ? ' (已修改)' : '');
+  const lines = [];
+  lines.push('# MeloEQ preset: ' + title);
+  lines.push('# generated ' + new Date().toLocaleString('zh-CN'));
+  lines.push('Preamp: ' + pre.toFixed(1) + ' dB');
+  bands.forEach((b, i) => {
+    lines.push('Filter ' + (i + 1) + ': ON PK Fc ' + Math.round(b.f) + ' Hz Gain ' + b.g.toFixed(1) + ' dB Q ' + b.q.toFixed(2));
+  });
+  return lines.join('\n');
+}
+let apoText = '';
+function scheduleApo() {
+  saveStateSoon();
+  if (applyTimer) clearTimeout(applyTimer);
+  applyTimer = setTimeout(() => {
+    applyTimer = null;
+    apoText = buildApo();
+    document.getElementById('apoText').textContent = apoText;
+  }, 40);
+}
+
+/* ================= 提示与下载 ================= */
+function toast(msg, ms) {
+  const el = document.getElementById('toast');
+  el.textContent = msg || '';
+  if (toastTimer) clearTimeout(toastTimer);
+  if (msg) toastTimer = setTimeout(() => { el.textContent = ''; }, ms || 2800);
+}
+function download(filename, text, mime) {
+  const blob = new Blob([text], { type: (mime || 'application/json') + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function safeName(s) {
+  return cleanText(s, 80).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'preset';
+}
+
+/* ================= 增益选择面板 / 增删频段 ================= */
+let pop = null;
+function closePicker() { if (pop) { pop.remove(); pop = null; } }
+function openPicker(i, anchor) {
+  closePicker();
+  const el = document.createElement('div');
+  el.className = 'popover';
+  const title = document.createElement('div');
+  title.className = 'pop-title';
+  title.textContent = fmtFreq(bands[i].f) + ' Hz · 选择增益';
+  el.appendChild(title);
+  const grid = document.createElement('div');
+  grid.className = 'pop-grid';
+  for (let v = 12; v >= -12.0001; v -= 0.5) {
+    const val = Math.round(v * 2) / 2;
+    const b = document.createElement('button');
+    b.className = 'pop-cell' + (Math.abs(val - bands[i].g) < 0.01 ? ' cur' : '');
+    b.textContent = fmtDb(val);
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (!bands[i]) { closePicker(); return; }
+      bands[i].g = val;
+      closePicker();
+      markDirty(); renderChips(); draw(); scheduleApo(); syncAdvInputs();
+    });
+    grid.appendChild(b);
+  }
+  el.appendChild(grid);
+  document.body.appendChild(el);
+  const r = anchor.getBoundingClientRect();
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+  let top = r.bottom + 6;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+  el.style.left = left + 'px';
+  el.style.top = top + 'px';
+  pop = el;
+}
+document.addEventListener('pointerdown', (ev) => {
+  if (pop && !pop.contains(ev.target) && !ev.target.classList.contains('c-g')) closePicker();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape' || ev.isComposing) return;
+  const modal = document.getElementById('aiModal');
+  if (modal && !modal.classList.contains('hidden')) closeAiModal();
+  else closePicker();
+});
+window.addEventListener('resize', closePicker);
+(function () {
+  const c = document.querySelector('.content');
+  if (c) c.addEventListener('scroll', closePicker, { passive: true });
+})();
+
+function addBand() {
+  if (bands.length >= BAND_MAX) { toast('最多 ' + BAND_MAX + ' 段', 2200); return; }
+  const sorted = bands.slice().sort((a, b) => a.f - b.f);
+  let bestGap = -1, bestMid = 1000;
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const gap = Math.log(sorted[i + 1].f / sorted[i].f);
+    if (gap > bestGap) { bestGap = gap; bestMid = Math.sqrt(sorted[i].f * sorted[i + 1].f); }
+  }
+  const edges = [[20, sorted[0].f], [sorted[sorted.length - 1].f, 20000]];
+  for (const pair of edges) {
+    const a = pair[0], b = pair[1];
+    if (a <= 0 || b <= a) continue;
+    const gap = Math.log(b / a);
+    if (gap > bestGap) { bestGap = gap; bestMid = Math.sqrt(a * b); }
+  }
+  let f = Math.max(20, Math.min(20000, Math.round(bestMid)));
+  let guard = 0;
+  while (bands.some((b) => Math.abs(b.f - f) < 1) && guard < 60) { f = Math.min(19990, f + 7); guard++; }
+  bands.push({ f, q: 1.4, g: 0 });
+  bands.sort((a, b) => a.f - b.f);
+  markDirty();
+  renderAll();
+  toast('已添加 ' + fmtFreq(f) + ' Hz（可在“频率 / Q”里改频点）', 2600);
+}
+function removeBand(i) {
+  if (bands.length <= BAND_MIN) { toast('至少保留 ' + BAND_MIN + ' 段', 2200); return; }
+  bands.splice(i, 1);
+  markDirty();
+  renderAll();
+  toast('已删除该频段', 1800);
+}
+
+/* ================= 预设导入导出 ================= */
+function presetToJson(p) {
+  return {
+    format: PRESET_FORMAT, version: 1,
+    name: cleanText(p.name, 60), description: cleanText(p.desc || '', 120), target: 'universal',
+    bands: p.bands.map((b) => ({ f: b.f, q: b.q, g: b.g })),
+    app: 'MeloEQ 0.1 (html)', createdAt: new Date().toISOString(),
+  };
+}
+function exportCurrent() {
+  const p = currentPreset();
+  const name = (p ? p.name : '自定义曲线') + (dirty ? ' · 已修改' : '');
+  const desc = p ? (p.desc || '') : '手动调整';
+  const obj = presetToJson({ name, desc, bands });
+  download(safeName(name) + '.meloeq.json', JSON.stringify(obj, null, 2));
+  toast('已导出「' + name + '」', 2200);
+}
+function exportAll() {
+  const obj = {
+    format: PACK_FORMAT, version: 1,
+    presets: presets.map((p) => presetToJson(p)),
+    app: 'MeloEQ 0.1 (html)', createdAt: new Date().toISOString(),
+  };
+  download('meloeq-presets-' + new Date().toISOString().slice(0, 10) + '.meloeq-pack.json', JSON.stringify(obj, null, 2));
+  toast('已导出全部 ' + presets.length + ' 个预设', 2200);
+}
+function normalizeIncoming(p) {
+  if (!p || typeof p !== 'object') return null;
+  const name = cleanText(p.name, 60);
+  if (!name) return null;
+  const b = p.bands;
+  if (!Array.isArray(b) || b.length < BAND_MIN || b.length > BAND_MAX) return null;
+  const ok = b.every((x) => x && isFiniteNum(x.f) && isFiniteNum(x.q) && isFiniteNum(x.g)
+    && x.f >= 20 && x.f <= 20000 && x.q >= 0.1 && x.q <= 20 && x.g >= -24 && x.g <= 24);
+  if (!ok) return null;
+  // 频率取整、Q 两位小数、增益夹到 ±12 并量化到 0.5 步进（与界面能力一致）；相邻重复频点只保留一个
+  const sorted = b.map((x) => ({
+    f: Math.round(x.f),
+    q: Math.round(x.q * 100) / 100,
+    g: Math.max(-MAX_DB, Math.min(MAX_DB, Math.round(x.g * 2) / 2)),
+  })).sort((a, c) => a.f - c.f).filter((x, i, arr) => i === 0 || x.f - arr[i - 1].f >= 1);
+  if (sorted.length < BAND_MIN) return null;
+  const rawDesc = typeof p.description === 'string' ? p.description : (typeof p.desc === 'string' ? p.desc : '');
+  return { name, desc: cleanText(rawDesc, 120) || '导入的预设', bands: sorted };
+}
+function uniqueName(name, taken) {
+  const set = taken || new Set(presets.map((p) => p.name));
+  if (!set.has(name)) { set.add(name); return name; }
+  let n = 2;
+  while (set.has(name + ' (' + n + ')')) n++;
+  const out = name + ' (' + n + ')';
+  set.add(out);
+  return out;
+}
+function importObjects(list) {
+  const incoming = [];
+  const MAX_IMPORT = 200;
+  const walk = (obj, depth) => {
+    if (!obj || typeof obj !== 'object' || depth > 6 || incoming.length >= MAX_IMPORT) return;
+    if (Array.isArray(obj)) { for (const it of obj) walk(it, depth + 1); return; }
+    if (Array.isArray(obj.presets)) { for (const it of obj.presets) walk(it, depth + 1); return; }
+    if (obj.format === PACK_FORMAT || obj.format === PRESET_FORMAT || obj.format === 'omeneq-preset' || Array.isArray(obj.bands)) {
+      const n = normalizeIncoming(obj);
+      if (n) incoming.push(n);
+    }
+  };
+  walk(list, 0);
+  if (!incoming.length) { toast('没有识别到有效的预设（需要 4–20 段、频率 20–20000 Hz、Q 0.1–20、增益 ±12 dB）', 4200); return; }
+  const taken = new Set(presets.map((p) => p.name));
+  incoming.forEach((p) => {
+    p.id = genId();
+    p.name = uniqueName(p.name, taken);
+    p.desc = (p.desc || '导入的预设') + ' · 导入';
+    customPresets.push(p);
+  });
+  presets = BUILTIN.concat(customPresets);
+  saveCustom();
+  renderPresets();
+  renderStateInfo();
+  const shown = incoming.slice(0, 3).map((p) => p.name).join('、') + (incoming.length > 3 ? ' 等' : '');
+  toast('已导入 ' + incoming.length + ' 个预设：' + shown, 3600);
+}
+function readFiles(files) {
+  const arr = Array.from(files || []);
+  if (!arr.length) return;
+  const okFiles = [];
+  for (const f of arr) {
+    if (f.size > 1024 * 1024) { toast('「' + f.name + '」超过 1 MB，已跳过', 3200); continue; }
+    if (!/\.json$/i.test(f.name)) { toast('「' + f.name + '」不是 .json 文件，已跳过', 3200); continue; }
+    okFiles.push(f);
+  }
+  if (!okFiles.length) return;
+  let left = okFiles.length;
+  const objs = [];
+  const finish = () => { try { importObjects(objs); } catch (e) { toast('导入失败：文件结构异常', 3200); } };
+  okFiles.forEach((file) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      try { objs.push(JSON.parse(String(fr.result))); } catch (e) { toast('「' + file.name + '」不是有效的 JSON', 3600); }
+      if (--left === 0) finish();
+    };
+    fr.onerror = () => { if (--left === 0) finish(); };
+    fr.readAsText(file, 'utf-8');
+  });
+}
+
+/* ================= AI 调音（连接 WorkBuddy） ================= */
+const AI_QUICK = ['中频有点糊', '低频不够沉', '人声不够靠前', '高频有点刺', '声音太闷', '声音太薄', '低频轰头', '想更通透一点', '想更暖一点'];
+
+function openAiModal() {
+  document.getElementById('aiModal').classList.remove('hidden');
+  setTimeout(() => { try { document.getElementById('aiFeedback').focus(); } catch (e) { /* ignore */ } }, 30);
+}
+function closeAiModal() {
+  const m = document.getElementById('aiModal');
+  if (!m || m.classList.contains('hidden')) return;
+  m.classList.add('hidden');
+  try { document.getElementById('btnAi').focus(); } catch (e) { /* ignore */ }
+}
+function buildAiPrompt() {
+  const p = currentPreset();
+  const fb = (document.getElementById('aiFeedback').value || '').trim() || '整体不错，帮我再优化一下';
+  const device = document.getElementById('aiDevice').value;
+  const bandsJson = JSON.stringify(bands.map((b) => ({ f: Math.round(b.f), q: +b.q.toFixed(2), g: +b.g.toFixed(1) })));
+  const freqs = bands.map((b) => Math.round(b.f));
+  return [
+    '你是 MeloEQ 的调音助手。请根据我的听感反馈，调整下面这条 EQ 曲线。',
+    '',
+    '【当前预设】' + (p ? p.name + (dirty ? '（已修改）' : '') : '自定义曲线'),
+    '【听音设备】' + device,
+    '【当前曲线】（' + bands.length + ' 段参量 peaking，fs = 48 kHz，JSON）',
+    bandsJson,
+    '【我的反馈】' + fb,
+    '',
+    '【约束】',
+    '1. 只输出一个 JSON 代码块，不要任何解释文字。',
+    '2. 格式：{"format":"meloeq-preset","version":1,"name":"预设名","description":"一句话说明改了什么","bands":[{"f":31,"q":1.4,"g":-3}, ...]}',
+    '3. bands 必须 ' + bands.length + ' 段，频率固定为 [' + freqs.join(',') + ']，顺序不变。',
+    '4. 每段增益 g 范围 -12 到 12，步进 0.5；Q 范围 0.3 到 10，建议 1.0 到 2.0。',
+    '5. 相对当前曲线，单段变化不超过 ±4 dB；整条曲线叠加后的最大提升不超过 +6 dB，避免削波和失真。',
+    '6. 调音常识：去糊靠衰减 250/500 Hz；人声靠前靠 2k/4k 提升并配合 250/500 衰减；低频重量加在 62/125 Hz，31 Hz 适度；高频只轻提 8k/16k，避免齿音。',
+    '7. 保持音乐性，不要出现相邻频段大幅正负交替。',
+  ].join('\n');
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+function extractJson(text) {
+  if (!text) return null;
+  const src = String(text);
+  const chunks = [];
+  const fenceRe = /```[a-zA-Z]*\s*([\s\S]*?)```/g;
+  let m;
+  while ((m = fenceRe.exec(src))) chunks.push(m[1]);
+  chunks.push(src);
+  const tryParse = (s) => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+  const isPresetish = (o) => o && typeof o === 'object' && (Array.isArray(o.bands) || Array.isArray(o.presets) || typeof o.format === 'string');
+  let fallback = null;
+  for (const chunk of chunks) {
+    const direct = tryParse(chunk.trim());
+    if (direct !== undefined) {
+      if (isPresetish(direct)) return direct;
+      if (fallback === null) fallback = direct;
+      continue;
+    }
+    // 括号配平扫描（跳过字符串内容），收集所有顶层 {...} 候选
+    let depth = 0, start = -1, inStr = false, esc = false;
+    for (let i = 0; i < chunk.length; i++) {
+      const ch = chunk[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') { if (depth === 0) start = i; depth++; }
+      else if (ch === '}' && depth > 0) {
+        depth--;
+        if (depth === 0 && start >= 0) {
+          const cand = tryParse(chunk.slice(start, i + 1));
+          if (cand !== undefined) {
+            if (isPresetish(cand)) return cand;
+            if (fallback === null) fallback = cand;
+          }
+          start = -1;
+        }
+      }
+    }
+  }
+  return fallback;
+}
+function applyAiResult() {
+  const raw = document.getElementById('aiResult').value;
+  const obj = extractJson(raw);
+  if (!obj) { toast('没解析到 JSON，请把 AI 回复里的 JSON 整段贴进来', 3600); return; }
+  const cand = Object.assign({}, obj);
+  if (typeof cand.name !== 'string' || !cand.name.trim()) cand.name = 'AI 调音';
+  const hasDesc = (typeof cand.description === 'string' && cand.description.trim()) || (typeof cand.desc === 'string' && cand.desc.trim());
+  if (!hasDesc) cand.description = 'AI 调音';
+  const n = normalizeIncoming(cand);
+  if (!n) { toast('JSON 不合格：需要 4–20 段、频率 20–20000 Hz、Q 0.1–20、增益 ±12 dB', 4200); return; }
+  const p = {
+    id: genId(),
+    name: uniqueName(n.name || 'AI 调音'),
+    desc: (n.desc ? n.desc + ' · ' : '') + 'AI 调音',
+    bands: n.bands,
+  };
+  customPresets.push(p);
+  presets = BUILTIN.concat(customPresets);
+  saveCustom();
+  activeId = p.id;
+  dirty = false;
+  bands = cloneBands(p.bands);
+  renderPresets(); renderStateInfo(); renderAll(); saveStateSoon();
+  closeAiModal();
+  toast('已应用 AI 预设「' + p.name + '」，可继续微调后保存', 3600);
+}
+
+/* ================= 事件绑定 ================= */
+function selectPreset(id) {
+  activeId = id;
+  dirty = false;
+  bands = cloneBands(currentPreset().bands);
+  renderPresets();
+  renderAll();
+  saveStateSoon();
+}
+document.getElementById('btnSavePreset').addEventListener('click', () => {
+  const active = activeId ? presets.find((p) => p.id === activeId) : null;
+  const isCustomActive = active && !BUILTIN.some((b) => b.id === active.id);
+  if (isCustomActive) {
+    // 当前就是自定义预设：直接覆盖它（不管是否已修改）
+    active.bands = cloneBands(bands);
+    active.desc = '自定义 · 已更新';
+    dirty = false;
+    saveCustom(); renderPresets(); renderHeader(); scheduleApo(); saveStateSoon();
+    toast('已更新「' + active.name + '」', 2400);
+    return;
+  }
+  // 内置预设 / 自定义曲线：另存为新的「我的预设 N」
+  let maxN = 0;
+  customPresets.forEach((c) => { const m = /^我的预设 (\d+)$/.exec(c.name); if (m) maxN = Math.max(maxN, Number(m[1])); });
+  const p = { id: genId(), name: '我的预设 ' + (maxN + 1), desc: '自定义 · 拖动微调后再次保存会覆盖它', bands: cloneBands(bands) };
+  customPresets.push(p);
+  presets = BUILTIN.concat(customPresets);
+  saveCustom();
+  activeId = p.id;
+  dirty = false;
+  renderPresets(); renderHeader(); renderStateInfo(); scheduleApo(); saveStateSoon();
+  toast('已保存为「' + p.name + '」', 2400);
+});
+document.getElementById('btnFlat').addEventListener('click', () => {
+  bands = bands.map((b) => ({ f: b.f, q: b.q, g: 0 }));
+  markDirty();
+  renderAll();
+  toast('已重置为平直（未保存，可重新选预设）', 2400);
+});
+document.getElementById('btnAdv').addEventListener('click', () => {
+  advOpen = !advOpen;
+  document.getElementById('advPanel').classList.toggle('hidden', !advOpen);
+  if (advOpen) { renderAdv(); layout(); draw(); }
+});
+document.getElementById('btnCopyApo').addEventListener('click', async () => {
+  const text = buildApo();
+  apoText = text;
+  document.getElementById('apoText').textContent = text;
+  const ok = await copyText(text);
+  toast(ok ? 'APO 配置已复制' : '复制失败，请手动选中下方文本', ok ? 2000 : 3000);
+});
+document.getElementById('btnDlApo').addEventListener('click', () => {
+  const text = buildApo();
+  apoText = text;
+  document.getElementById('apoText').textContent = text;
+  download('meloeq.txt', text, 'text/plain');
+  toast('已下载 meloeq.txt，放进 EqualizerAPO\\config 并 Include 即可', 3600);
+});
+document.getElementById('btnExport').addEventListener('click', exportCurrent);
+document.getElementById('btnAddBand').addEventListener('click', addBand);
+document.getElementById('btnAi').addEventListener('click', openAiModal);
+document.getElementById('btnAiClose').addEventListener('click', closeAiModal);
+document.getElementById('aiModal').addEventListener('pointerdown', (ev) => { if (ev.target === ev.currentTarget) closeAiModal(); });
+document.getElementById('btnAiCopy').addEventListener('click', async () => {
+  const ok = await copyText(buildAiPrompt());
+  toast(ok ? '已复制调音请求：去 WorkBuddy 粘贴发送，再把 AI 的 JSON 贴回第 3 步' : '复制失败，请手动复制', ok ? 4200 : 3000);
+});
+document.getElementById('btnAiApply').addEventListener('click', applyAiResult);
+document.getElementById('btnExportAll').addEventListener('click', exportAll);
+document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', (ev) => {
+  readFiles(ev.target.files);
+  ev.target.value = '';
+});
+
+/* 拖拽导入 */
+let dropMask = null;
+window.addEventListener('dragover', (ev) => {
+  if (!ev.dataTransfer || !Array.from(ev.dataTransfer.types || []).includes('Files')) return;
+  ev.preventDefault();
+  if (!dropMask) {
+    dropMask = document.createElement('div');
+    dropMask.className = 'drop-mask';
+    dropMask.textContent = '松开导入预设文件（.meloeq.json / .meloeq-pack.json）';
+    document.body.appendChild(dropMask);
+  }
+});
+window.addEventListener('dragleave', (ev) => {
+  if (ev.relatedTarget === null && dropMask) { dropMask.remove(); dropMask = null; }
+});
+window.addEventListener('drop', (ev) => {
+  ev.preventDefault();
+  if (dropMask) { dropMask.remove(); dropMask = null; }
+  if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) readFiles(ev.dataTransfer.files);
+});
+
+/* ================= 启动 ================= */
+(function buildQuickChips() {
+  const box = document.getElementById('aiQuick');
+  AI_QUICK.forEach((label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quick-chip';
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      const ta = document.getElementById('aiFeedback');
+      const cur = ta.value.trim();
+      if (cur.includes(label)) return;
+      ta.value = cur ? cur.replace(/[，,。]+$/, '') + '，' + label : label;
+      ta.focus();
+    });
+    box.appendChild(b);
+  });
+})();
+(function init() {
+  const saved = loadState();
+  if (saved) {
+    if (typeof saved.activeId === 'string') {
+      // 内置预设被替换后，旧 id 找不到就回到新的默认预设
+      const hit = presets.find((p) => p.id === saved.activeId);
+      if (hit) {
+        bands = cloneBands(saved.bands);
+        activeId = hit.id;
+        dirty = saved.dirty === true;
+      }
+    } else {
+      bands = cloneBands(saved.bands);
+      activeId = null;
+      dirty = true;
+    }
+  }
+  renderPresets();
+  renderStateInfo();
+  renderAll();
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => { layout(); draw(); }).observe(document.querySelector('.curve-wrap'));
+  }
+  window.addEventListener('resize', () => { layout(); draw(); });
+  layout();
+  draw();
+})();
+</script>
+</body>
+</html>
