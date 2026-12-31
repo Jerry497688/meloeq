@@ -1,8 +1,10 @@
 # MeloEQ
 
+**简体中文** | [English](README.en.md)
+
 > 一个 56 KB 的单文件网页版 EQ 调音台：拖曲线、改参量、导预设、生成 Equalizer APO 配置，还能让 AI 帮你调音。
 
-打开 `index.html` 就能用。无需安装、无后端、无网络请求、无第三方依赖。
+在线使用：**<https://jerry497688.github.io/meloeq/>**，也可以下载 `index.html` 双击打开。无需安装、无后端、无网络请求、无第三方依赖。
 
 ![MeloEQ 界面](docs/screenshot.png)
 
@@ -91,7 +93,7 @@
 
 ## English
 
-MeloEQ is a single-file, dependency-free HTML parametric EQ editor. Drag the curve, edit Fc/Q/gain, import/export presets as JSON, and export a ready-to-use [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) config with automatic preamp headroom. An "AI tuning" dialog builds a structured prompt from the current curve so any AI chat can propose the next preset. No API keys, no network calls, everything stays in your browser.
+An English version of this README is available at [README.en.md](README.en.md).
 
 ## License
 
